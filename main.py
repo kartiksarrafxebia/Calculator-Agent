@@ -6,8 +6,7 @@ from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.prompt import Prompt
 from rich.text import Text
-
-from calculator import calculate, calculate_average, evaluate_expression
+from currency_convertor_tool import convert_currency
 from config import describe, get_llm
 from prompts import SYSTEM_PROMPT
 
@@ -20,14 +19,12 @@ LATEX_SYMBOLS = {
 }
 
 
-def create_calculator_agent():
+def create_currency_covertor_agent():
 
     llm = get_llm()
 
     tools = [
-        calculate,
-        evaluate_expression,
-        calculate_average
+        convert_currency
     ]
 
     agent = create_agent(
@@ -39,7 +36,7 @@ def create_calculator_agent():
     return agent
 
 
-def ask_calculator(agent, question):
+def ask_covertor(agent, question):
 
     for attempt in (1, 2):
         try:
@@ -83,12 +80,12 @@ def friendly_error(e: Exception) -> str:
 
 def main():
 
-    agent = create_calculator_agent()
+    agent = create_currency_covertor_agent()
 
     console.print(Panel(
-        Text.assemble(("CALCULATOR AI AGENT\n", "bold cyan"),
+        Text.assemble(("CURRENTCY CONVERTOR AI AGENT\n", "bold cyan"),
                       (f"Model: {describe()}\n", "dim"),
-                      ("Try: 15% of 240  ·  (12 + 8) * 3  ·  average of 4, 8, 15\n", "dim"),
+                      ("Try: Convert 100 USD to INR  ·  Convert 100 EUR to GBP\n", "dim"),
                       ("Type exit to quit", "dim")),
         border_style="cyan", expand=False, padding=(1, 4)))
 
@@ -108,9 +105,9 @@ def main():
             continue
 
         try:
-            with console.status("[cyan]Calculating...[/]", spinner="dots"):
-                answer = ask_calculator(agent, question)
-            console.print(Panel(Markdown(clean_answer(answer)), title="[bold cyan]Calculator Agent[/]",
+            with console.status("[cyan]Coverting...[/]", spinner="dots"):
+                answer = ask_covertor(agent, question)
+            console.print(Panel(Markdown(clean_answer(answer)), title="[bold cyan]Currency Convertor Agent[/]",
                                 title_align="left", border_style="cyan", padding=(0, 1)))
 
         except Exception as e:
