@@ -12,6 +12,7 @@ from config import describe, get_llm
 from prompts import SYSTEM_PROMPT
 
 console = Console()
+MAX_HISTORY = 20  # messages kept between turns, so follow-ups like "now double it" refer to the last answer
 
 # LaTeX that models sometimes emit, mapped to plain symbols a terminal can show.
 LATEX_SYMBOLS = {
@@ -39,16 +40,16 @@ def create_calculator_agent():
     return agent
 
 
-def ask_calculator(agent, question):
+def ask_calculator(agent, history, question):
 
     for attempt in (1, 2):
         try:
             response = agent.invoke({
-                "messages": [
+                "messages": history + [
                     ("user", question)
                 ]
             })
-            return response["messages"][-1].content
+            return response["messages"][-1].content, response["messages"][-MAX_HISTORY:]
         except Exception as e:
             # Free models sometimes send a malformed tool call, which Groq rejects outright: try once more.
             if attempt == 1 and "tool call validation failed" in str(e):
@@ -84,6 +85,7 @@ def friendly_error(e: Exception) -> str:
 def main():
 
     agent = create_calculator_agent()
+    history = []  # earlier questions and answers, so "now double it" works
 
     console.print(Panel(
         Text.assemble(("CALCULATOR AI AGENT\n", "bold cyan"),
@@ -109,7 +111,7 @@ def main():
 
         try:
             with console.status("[cyan]Calculating...[/]", spinner="dots"):
-                answer = ask_calculator(agent, question)
+                answer, history = ask_calculator(agent, history, question)
             console.print(Panel(Markdown(clean_answer(answer)), title="[bold cyan]Calculator Agent[/]",
                                 title_align="left", border_style="cyan", padding=(0, 1)))
 
